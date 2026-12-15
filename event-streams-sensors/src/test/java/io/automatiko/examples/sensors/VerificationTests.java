@@ -21,11 +21,11 @@ import io.automatiko.engine.api.event.EventPublisher;
 import io.automatiko.engine.services.event.impl.CountDownProcessInstanceEventPublisher;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
-import io.smallrye.reactive.messaging.memory.InMemoryConnector;
-import io.smallrye.reactive.messaging.memory.InMemorySink;
-import io.smallrye.reactive.messaging.memory.InMemorySource;
+import io.smallrye.reactive.messaging.memory.TestingConnector;
+import org.eclipse.microprofile.reactive.messaging.spi.Connector;
+import io.smallrye.reactive.messaging.memory.TestOutgoing;
+import io.smallrye.reactive.messaging.memory.TestIncoming;
 import io.smallrye.reactive.messaging.mqtt.MqttMessage;
-import jakarta.enterprise.inject.Any;
 import jakarta.enterprise.inject.Produces;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -35,8 +35,8 @@ public class VerificationTests {
  // @formatter:off
     
     @Inject 
-    @Any
-    InMemoryConnector connector;
+    @Connector(TestingConnector.CONNECTOR)
+    TestingConnector connector;
     
     private CountDownProcessInstanceEventPublisher execCounter = new CountDownProcessInstanceEventPublisher();
         
@@ -69,13 +69,13 @@ public class VerificationTests {
         String humidity = "{\"ts\":1, \"val\" : 45.0}";
         String water = "{\"ts\":1, \"val\" : 29.0}";
         
-        InMemorySource<MqttMessage<byte[]>> channelW = connector.source("water");
+        TestIncoming<MqttMessage<byte[]>> channelW = connector.incoming("water");
         
-        InMemorySource<MqttMessage<byte[]>> channelH = connector.source("humidity");
+        TestIncoming<MqttMessage<byte[]>> channelH = connector.incoming("humidity");
         
         execCounter.reset(2);
-        channelW.send(MqttMessage.of("building/B123/kitchen/water", water.getBytes()));
-        channelH.send(MqttMessage.of("building/B123/kitchen/humidity", humidity.getBytes()));
+        channelW.deliver(MqttMessage.of("building/B123/kitchen/water", water.getBytes()));
+        channelH.deliver(MqttMessage.of("building/B123/kitchen/humidity", humidity.getBytes()));
         
         execCounter.waitTillCompletion(5);
         
@@ -104,8 +104,8 @@ public class VerificationTests {
         water = "{\"ts\":1, \"val\" : 29.0}";
         
         execCounter.reset(2);
-        channelW.send(MqttMessage.of("building/B123/livingroom/temperature", water.getBytes()));
-        channelH.send(MqttMessage.of("building/B123/livingroom/humidity", humidity.getBytes()));
+        channelW.deliver(MqttMessage.of("building/B123/livingroom/temperature", water.getBytes()));
+        channelH.deliver(MqttMessage.of("building/B123/livingroom/humidity", humidity.getBytes()));
         execCounter.waitTillCompletion(5);
         
         given()
@@ -158,12 +158,12 @@ public class VerificationTests {
         String humidity = "{\"ts\":1, \"val\" : 95.0}";
         String water = "{\"ts\":1, \"val\" : 29.0}";
         
-        InMemorySource<MqttMessage<byte[]>> channelW = connector.source("water");
+        TestIncoming<MqttMessage<byte[]>> channelW = connector.incoming("water");
         
-        InMemorySource<MqttMessage<byte[]>> channelH = connector.source("humidity");
+        TestIncoming<MqttMessage<byte[]>> channelH = connector.incoming("humidity");
         execCounter.reset(2);
-        channelW.send(MqttMessage.of("building/A000/kitchen/water", water.getBytes()));
-        channelH.send(MqttMessage.of("building/A000/kitchen/humidity", humidity.getBytes()));
+        channelW.deliver(MqttMessage.of("building/A000/kitchen/water", water.getBytes()));
+        channelH.deliver(MqttMessage.of("building/A000/kitchen/humidity", humidity.getBytes()));
         execCounter.waitTillCompletion(5);
         
         given()
@@ -236,15 +236,15 @@ public class VerificationTests {
         String humidity = "{\"ts\":1, \"val\" : 45.0}";
         String water = "{\"ts\":1, \"val\" : 29.0}";
         
-        InMemorySource<MqttMessage<byte[]>> channelW = connector.source("water");
+        TestIncoming<MqttMessage<byte[]>> channelW = connector.incoming("water");
         
-        InMemorySource<MqttMessage<byte[]>> channelH = connector.source("humidity");
+        TestIncoming<MqttMessage<byte[]>> channelH = connector.incoming("humidity");
         execCounter.reset(2);
-        channelW.send(MqttMessage.of("building/C555/kitchen/water", water.getBytes()));
-        channelH.send(MqttMessage.of("building/C555/kitchen/humidity", humidity.getBytes()));
+        channelW.deliver(MqttMessage.of("building/C555/kitchen/water", water.getBytes()));
+        channelH.deliver(MqttMessage.of("building/C555/kitchen/humidity", humidity.getBytes()));
         execCounter.waitTillCompletion(5);
         
-        InMemorySink<MqttMessage<byte[]>> channelReports = connector.sink("reports");
+        TestOutgoing<MqttMessage<byte[]>> channelReports = connector.outgoing("reports");
         
         given()
             .accept(ContentType.JSON)
@@ -301,7 +301,7 @@ public class VerificationTests {
         .then().statusCode(200)
             .body("$.size()", is(0));
         
-        List<? extends Message<MqttMessage<byte[]>>> received = channelReports.received();
+        List<? extends Message<MqttMessage<byte[]>>> received = channelReports.sent();
         assertEquals(1, received.size());
         channelReports.clear();
     }
@@ -310,9 +310,9 @@ public class VerificationTests {
     public void testBuildingReportsProcessExecution() throws InterruptedException {
         String report = "{\"average\":25.0,\"min\":25.0,\"max\":25.0,\"leakDetected\":false}";
         
-        InMemorySource<MqttMessage<byte[]>> channelR = connector.source("buildingreports");
+        TestIncoming<MqttMessage<byte[]>> channelR = connector.incoming("buildingreports");
         execCounter.reset(1);
-        channelR.send(MqttMessage.of("reports/D432/kitchen/hourly", report.getBytes()));
+        channelR.deliver(MqttMessage.of("reports/D432/kitchen/hourly", report.getBytes()));
         execCounter.waitTillCompletion(5);
         
         given()
@@ -335,7 +335,7 @@ public class VerificationTests {
         // let's push data for living room
         report = "{\"average\":45.0,\"min\":25.0,\"max\":65.0,\"leakDetected\":false}";
         execCounter.reset(1);
-        channelR.send(MqttMessage.of("reports/D432/livingroom/hourly", report.getBytes()));
+        channelR.deliver(MqttMessage.of("reports/D432/livingroom/hourly", report.getBytes()));
         execCounter.waitTillCompletion(5);
         
         given()
