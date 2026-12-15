@@ -67,7 +67,7 @@ public class GraphQLVerificationTest {
             .body("data.get_all_vacations.size()", is(1));
         
         String submit = "{\"query\":\"mutation {"
-                + "  signal_submit_0(id: \\\"mary@email.com\\\", user:\\\"mary@email.com\\\", model: {from: \\\"2021-11-01T00:00:00Z\\\", to: \\\"2021-11-03T00:00:00Z\\\", length: 3, key: \\\"travel\\\"}) {"
+                + "  signal_submit_0(id: \\\"mary@email.com\\\", user:\\\"mary@email.com\\\", model: {from: \\\"2099-11-01T00:00:00Z\\\", to: \\\"2099-11-03T00:00:00Z\\\", length: 3, key: \\\"travel\\\"}) {"
                 + "    vacation {"
                 + "      eligible,"
                 + "      used"
