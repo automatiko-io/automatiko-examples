@@ -20,9 +20,9 @@ import io.automatiko.engine.services.event.impl.CountDownProcessInstanceEventPub
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import io.smallrye.reactive.messaging.kafka.KafkaRecord;
-import io.smallrye.reactive.messaging.memory.InMemoryConnector;
-import io.smallrye.reactive.messaging.memory.InMemorySource;
-import jakarta.enterprise.inject.Any;
+import io.smallrye.reactive.messaging.memory.TestingConnector;
+import org.eclipse.microprofile.reactive.messaging.spi.Connector;
+import io.smallrye.reactive.messaging.memory.TestIncoming;
 import jakarta.enterprise.inject.Produces;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -32,8 +32,8 @@ public class VerificationTests {
  // @formatter:off
     
     @Inject 
-    @Any
-    InMemoryConnector connector;
+    @Connector(TestingConnector.CONNECTOR)
+    TestingConnector connector;
     
     private CountDownProcessInstanceEventPublisher execCounter = new CountDownProcessInstanceEventPublisher();
     
@@ -82,11 +82,11 @@ public class VerificationTests {
                 + "  }\n"
                 + "}";
         
-        InMemorySource<KafkaRecord<String, String>> channelOrders = connector.source("orders");          
+        TestIncoming<KafkaRecord<String, String>> channelOrders = connector.incoming("orders");          
         
         String id = "ORDER-1";
         execCounter.reset(1);
-        channelOrders.send(KafkaRecord.of(id, createdOrder));
+        channelOrders.deliver(KafkaRecord.of(id, createdOrder));
         execCounter.waitTillCompletion(5);
          
         given()
@@ -118,7 +118,7 @@ public class VerificationTests {
                 + "}";
         
         execCounter.reset(1);
-        channelOrders.send(KafkaRecord.of(id, item));
+        channelOrders.deliver(KafkaRecord.of(id, item));
         execCounter.waitTillCompletion(5);
         
         data = getOrderData(id);
@@ -151,7 +151,7 @@ public class VerificationTests {
                 + "}";
         
         execCounter.reset(1);
-        channelOrders.send(KafkaRecord.of(id, placedOrder));
+        channelOrders.deliver(KafkaRecord.of(id, placedOrder));
         execCounter.waitTillCompletion(5);
         
         data = getOrderData(id);
@@ -183,7 +183,7 @@ public class VerificationTests {
                 + "}";
         
         execCounter.reset(1);
-        channelOrders.send(KafkaRecord.of(id, shippedOrder));
+        channelOrders.deliver(KafkaRecord.of(id, shippedOrder));
         execCounter.waitTillCompletion(5);
 
         given()
@@ -218,12 +218,12 @@ public class VerificationTests {
                 + "  }\n"
                 + "}";
         
-        InMemorySource<KafkaRecord<String, String>> channelOrders = connector.source("orders");          
+        TestIncoming<KafkaRecord<String, String>> channelOrders = connector.incoming("orders");          
         
         String id = "ORDER-2";
         
         execCounter.reset(1);
-        channelOrders.send(KafkaRecord.of(id, createdOrder));
+        channelOrders.deliver(KafkaRecord.of(id, createdOrder));
         execCounter.waitTillCompletion(5);
          
         given()
@@ -255,7 +255,7 @@ public class VerificationTests {
                 + "}";
         
         execCounter.reset(1);
-        channelOrders.send(KafkaRecord.of(id, item));
+        channelOrders.deliver(KafkaRecord.of(id, item));
         execCounter.waitTillCompletion(5);
         
         data = getOrderData(id);
@@ -288,7 +288,7 @@ public class VerificationTests {
                 + "}";
         
         execCounter.reset(1);
-        channelOrders.send(KafkaRecord.of(id, placedOrder));
+        channelOrders.deliver(KafkaRecord.of(id, placedOrder));
         execCounter.waitTillCompletion(5);
         
         data = getOrderData(id);
@@ -320,7 +320,7 @@ public class VerificationTests {
                 + "}";
         
         execCounter.reset(1);
-        channelOrders.send(KafkaRecord.of(id, cancelledOrder));
+        channelOrders.deliver(KafkaRecord.of(id, cancelledOrder));
         execCounter.waitTillCompletion(5);
 
         given()
@@ -355,12 +355,12 @@ public class VerificationTests {
                 + "  }\n"
                 + "}";
         
-        InMemorySource<KafkaRecord<String, String>> channelOrders = connector.source("orders");          
+        TestIncoming<KafkaRecord<String, String>> channelOrders = connector.incoming("orders");          
         
         String id = "ORDER-3";
         
         execCounter.reset(1);
-        channelOrders.send(KafkaRecord.of(id, createdOrder));
+        channelOrders.deliver(KafkaRecord.of(id, createdOrder));
         execCounter.waitTillCompletion(5);
          
         given()
@@ -403,7 +403,7 @@ public class VerificationTests {
                 + "}";
         
         execCounter.reset(1);
-        channelOrders.send(KafkaRecord.of(id, cancelledOrder));
+        channelOrders.deliver(KafkaRecord.of(id, cancelledOrder));
         execCounter.waitTillCompletion(5);
 
         given()
@@ -438,13 +438,13 @@ public class VerificationTests {
                 + "  }\n"
                 + "}";
         
-        InMemorySource<KafkaRecord<String, String>> channelOrders = connector.source("orders");
-        InMemorySource<KafkaRecord<String, String>> channelCustomers = connector.source("customers");  
+        TestIncoming<KafkaRecord<String, String>> channelOrders = connector.incoming("orders");
+        TestIncoming<KafkaRecord<String, String>> channelCustomers = connector.incoming("customers");  
         
         String id = "ORDER-4";
         
         execCounter.reset(1);
-        channelOrders.send(KafkaRecord.of(id, createdOrder));
+        channelOrders.deliver(KafkaRecord.of(id, createdOrder));
         execCounter.waitTillCompletion(5);
          
         given()
@@ -486,7 +486,7 @@ public class VerificationTests {
                 + "}";
         
         execCounter.reset(1);
-        channelOrders.send(KafkaRecord.of(id, item));  
+        channelOrders.deliver(KafkaRecord.of(id, item));  
         execCounter.waitTillCompletion(5);
         
         data = getOrderData(id);
@@ -519,7 +519,7 @@ public class VerificationTests {
                 + "}";
         
         execCounter.reset(1);
-        channelOrders.send(KafkaRecord.of(id, placedOrder));
+        channelOrders.deliver(KafkaRecord.of(id, placedOrder));
         execCounter.waitTillCompletion(5);
         
         data = getOrderData(id);
@@ -554,7 +554,7 @@ public class VerificationTests {
                 + "}";
         
         execCounter.reset(1);
-        channelCustomers.send(KafkaRecord.of(id, customerPayload));
+        channelCustomers.deliver(KafkaRecord.of(id, customerPayload));
         execCounter.waitTillCompletion(5);
         
         data = getOrderData(id);
@@ -596,7 +596,7 @@ public class VerificationTests {
                 + "}";
         
         execCounter.reset(1);
-        channelOrders.send(KafkaRecord.of(id, shippedOrder));
+        channelOrders.deliver(KafkaRecord.of(id, shippedOrder));
         execCounter.waitTillCompletion(5);
 
         given()

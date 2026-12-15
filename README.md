@@ -55,8 +55,7 @@ User registration is implementing `Service Orchestration` use case in a form of
 workflow as a function flow.
 
 Complete example description and instructions can be
-found [User registration BPMN example](user-registration) and
-[User registration Serverless Workflow example](user-registration-sw).
+found in the [User registration BPMN example](user-registration).
 
 Additionally there is a dedicated User Registration example that is tailored to run 
 on Google CloudRun, see  [User Registration on Google CloudRun](user-registration-gcp-cloudrun)
